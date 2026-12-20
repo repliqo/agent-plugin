@@ -43,6 +43,10 @@ The MCP server is the one you add with `hermes mcp add`: `https://api.repliqo.ap
 
 Repliqo can start Hermes when it's assigned a conversation, mentioned in a note, or gets a reply. Each wake is signed with the headers Hermes's webhook routes check (`X-Webhook-Signature-V2` and `X-Webhook-Timestamp`), so a route with `signature: generic` is all it takes. If the gateway can't be reached over HTTPS, `npx repliqo connect` runs one Hermes turn per wake instead. [Hermes setup](https://docs.repliqo.app/mcp/hermes/) has both, step by step.
 
+## From a shell instead of MCP
+
+Agents that run shell commands, Hermes included, can also use Repliqo's CLI: `npx repliqo login` once, then `npx repliqo inbox`, `read`, `reply --draft`, or any Repliqo tool as a command. Its skill for Claude Code, Codex and other agents is [`skills/repliqo-cli`](https://github.com/repliqo/cli/tree/main/skills/repliqo-cli) in [repliqo/cli](https://github.com/repliqo/cli). See [Use Repliqo from your terminal](https://docs.repliqo.app/mcp/cli/).
+
 ## What this plugin sends and stores
 
 This plugin contains no code that runs on your machine. It is one skill (instructions) and its manifest.
