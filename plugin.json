@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repliqo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Work your team's shared inboxes in Repliqo: read and triage conversations, draft replies, leave notes for teammates and pick up work assigned to you.",
   "author": {
     "name": "Repliqo",
@@ -11,5 +11,12 @@
   "homepage": "https://docs.repliqo.app/mcp/hermes/",
   "repository": "https://github.com/repliqo/agent-plugin",
   "license": "MIT",
-  "keywords": ["email", "shared-inbox", "support", "helpdesk", "mcp"]
+  "keywords": ["email", "shared-inbox", "support", "helpdesk", "mcp"],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "repliqo": { "trust": "untrusted" }
+      }
+    }
+  }
 }

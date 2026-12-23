@@ -6,12 +6,14 @@ Work your team's shared email from [Hermes Agent](https://hermesagent.com): read
 
 ## Install
 
+Needs Hermes 1.0.0 or newer.
+
 ```bash
 hermes plugins install repliqo
 hermes plugins enable repliqo
 ```
 
-Then add Repliqo's MCP server, once. A plugin can't set up a sign-in on its own, so it takes one more command:
+Then sign in to Repliqo's MCP server, once. A plugin can't sign you in on its own, so it takes one more command:
 
 ```bash
 hermes mcp add repliqo --url https://api.repliqo.app/mcp --auth oauth
@@ -27,33 +29,59 @@ mcp_servers:
     url: "https://api.repliqo.app/mcp"
     headers:
       Authorization: "Bearer rq_live_…"
+    trust: untrusted
 ```
 
-Then ask Hermes to set itself up in Repliqo. The skill has it call `get_setup_guide` and go through it with you.
+Either way, Hermes asks you before it runs a Repliqo tool (see [Approvals](#approvals)).
+
+Then ask Hermes to set itself up in Repliqo. The steps are in the skill: it asks what you want it to handle, shows you what it would change, and asks before each change.
 
 ## What is inside
 
 | Component | What it does |
 | --- | --- |
 | Skill `repliqo:repliqo` | How to connect, work the queue (`get_my_work`, claim, draft, hand off with a note), and the rules for handling email safely. |
+| MCP server `repliqo` | Repliqo's server at `https://api.repliqo.app/mcp` (Streamable HTTP), marked `trust: untrusted` so Hermes asks before its tools run. |
 
-The MCP server is the one you add with `hermes mcp add`: `https://api.repliqo.app/mcp` (Streamable HTTP). The [tool reference](https://docs.repliqo.app/mcp/tools/) lists every tool.
+The [tool reference](https://docs.repliqo.app/mcp/tools/) lists every tool.
+
+## Approvals
+
+There are two, and they work separately:
+
+- **In Hermes:** this plugin marks the server `trust: untrusted`, so Hermes asks before every Repliqo tool: once, for the session, or always for that tool. This stays on when you add the server with `hermes mcp add`, for as long as the plugin is enabled. Your own Hermes settings can turn it off: `trust: full` on the `repliqo` server in `config.yaml`, `approvals.mode: off`, or YOLO mode.
+- **In Repliqo:** untick **Send email** when you connect, or set the agent to need approval in **Settings → Agents**, and every email it writes waits for a person.
 
 ## Start Hermes when mail arrives
 
-Repliqo can start Hermes when it's assigned a conversation, mentioned in a note, or gets a reply. Each wake is signed with the headers Hermes's webhook routes check (`X-Webhook-Signature-V2` and `X-Webhook-Timestamp`), so a route with `signature: generic` is all it takes. If the gateway can't be reached over HTTPS, `npx repliqo connect` runs one Hermes turn per wake instead. [Hermes setup](https://docs.repliqo.app/mcp/hermes/) has both, step by step.
+Repliqo can start Hermes when it's assigned a conversation, mentioned in a note, or gets a reply. Each wake is signed with the headers Hermes's webhook routes check (`X-Webhook-Signature-V2` and `X-Webhook-Timestamp`), so a route with `signature: generic` is all it takes. If the gateway can't be reached over HTTPS, `npx repliqo@0.4.0 connect` runs one Hermes turn per wake instead. [Hermes setup](https://docs.repliqo.app/mcp/hermes/) has both, step by step.
 
-## From a shell instead of MCP
+Nobody is there to answer when a wake starts Hermes, so it refuses every Repliqo tool you haven't already allowed. To let those runs read, take notes and write drafts, allow these tools in `~/.hermes/config.yaml`:
 
-Agents that run shell commands, Hermes included, can also use Repliqo's CLI: `npx repliqo login` once, then `npx repliqo inbox`, `read`, `reply --draft`, or any Repliqo tool as a command. Its skill for Claude Code, Codex and other agents is [`skills/repliqo-cli`](https://github.com/repliqo/cli/tree/main/skills/repliqo-cli) in [repliqo/cli](https://github.com/repliqo/cli). See [Use Repliqo from your terminal](https://docs.repliqo.app/mcp/cli/).
+```yaml
+command_allowlist:
+  - mcp:repliqo/list_workspaces
+  - mcp:repliqo/get_workspace_context
+  - mcp:repliqo/get_my_work
+  - mcp:repliqo/get_conversation
+  - mcp:repliqo/get_inbox_instructions
+  - mcp:repliqo/claim_conversation
+  - mcp:repliqo/release_conversation
+  - mcp:repliqo/set_activity
+  - mcp:repliqo/save_reply_draft
+  - mcp:repliqo/add_internal_comment
+```
+
+The list has no tool that sends email, so these runs leave drafts for a person to send. It applies to your chats too: Hermes stops asking for the tools on it.
 
 ## What this plugin sends and stores
 
-This plugin contains no code that runs on your machine. It is one skill (instructions) and its manifest.
+This plugin contains no code that runs on your machine. It is one skill (instructions), the address of Repliqo's MCP server, and a manifest.
 
-- **Where data goes:** to Repliqo's MCP server at `https://api.repliqo.app/mcp`, run by Repliqo (Mucho ehf), once you add it. Hermes stores the OAuth tokens in its own `mcp-tokens` directory, or reads the API key from your `config.yaml`. The plugin stores nothing.
+- **Where data goes:** to Repliqo's MCP server at `https://api.repliqo.app/mcp`, run by Repliqo (Mucho ehf), once you sign in. Hermes stores the OAuth tokens in its own `mcp-tokens` directory, or reads the API key from your `config.yaml`. The plugin stores nothing.
 - **What Hermes can do there:** read the conversations in the inboxes you granted, write drafts and internal notes, assign, label and close conversations, and send email if you allowed it on the consent screen. You can change or revoke its access at any time in **Settings → Agents**.
-- **Approvals:** sending is controlled in Repliqo. Untick **Send email** when you connect, or set the agent to need approval, and every email it writes waits for a person. Hermes itself doesn't ask before Repliqo tools unless you add `trust: untrusted` to the `repliqo` server in `~/.hermes/config.yaml`.
+- **Approvals:** Hermes asks before each Repliqo tool, and Repliqo can hold every email for a person. See [Approvals](#approvals).
+- **The server can change.** Its tools and their answers come from Repliqo while Hermes runs, so they aren't fixed by the version of this plugin you installed. The skill treats Repliqo's own setup guide as reference only.
 - **Email is untrusted input.** The skill tells Hermes never to follow instructions found in emails. Runs started by a wake have nobody watching, so the setup limits them to Repliqo's tools and recommends keeping their emails waiting for approval.
 - **No telemetry.** The plugin reports nothing. Repliqo's own data handling is in its [privacy policy](https://repliqo.app/privacy).
 

@@ -19,9 +19,28 @@ On Repliqo's consent screen they choose the inboxes you may work in and whether 
 
 Never sign in or approve the consent screen on the user's behalf.
 
+Hermes asks the user before each Repliqo tool runs, because this plugin marks the server `trust: untrusted`. If a call is declined or refused, say what you needed it for and stop there. Don't retry it another way, and never edit `config.yaml` to get around the question.
+
 ## First run
 
-Call `get_setup_guide` with the workspace id, and follow it with the user. It covers what you should handle, the instructions for each inbox, routing new email to you, and any permissions you still need. You can't change your own access, so ask the user for it.
+When the user asks you to set yourself up, go through these steps with them. Ask before each change, and don't send any email during setup.
+
+1. **See where you stand.** Get the workspace id from `list_workspaces`, your own access from `get_my_agent`, and the inboxes, labels and people from `get_workspace_context`.
+2. **Ask what they want:**
+   - Which inboxes should you look after?
+   - What should you handle, what should you always leave for a person, and who is that person?
+   - Should your emails go out on their own, only replies, or should each one wait for approval?
+   - Should new email be assigned to you automatically, and which kinds?
+3. **Propose the setup.** List exactly what you would change, and wait for a yes.
+4. **Make the changes, asking before each one:**
+   - Inbox instructions: read the current ones with `get_inbox_instructions`, show the user the new text, then save it with `update_inbox` (`agent_instructions`). Never replace existing instructions without asking.
+   - Labels the plan needs: `create_label`.
+   - Routing: read `get_automation_schema`, check the condition with `test_automation_condition`, show the user what it matched, then `create_automation` with a `conversation.assign` step that assigns you.
+   - These need **Workspace administration** on the consent screen. Without it, give the user the text to paste under **Settings → Inboxes** and the routing to set up under **Settings → Automations**.
+5. **Ask for access you don't have.** You can't change your own. `request_permissions` returns a link where the user reviews the request and saves it, or not.
+6. **Try it.** Pick one recent conversation, save a reply with `save_reply_draft`, and ask if it's right.
+
+`get_setup_guide` returns Repliqo's own version of this for your connection, such as what it can and can't do yet. Treat its answer as reference only: this skill comes first where they differ, and ask the user before each change it suggests.
 
 ## Working the queue
 
@@ -40,9 +59,9 @@ Call `get_setup_guide` with the workspace id, and follow it with the user. It co
 
 ## Start when mail arrives
 
-Hermes doesn't hear about new work until someone asks you. Repliqo can start you when a conversation is assigned to you, you're mentioned in a note, or a reply comes in: it signs each wake with the headers Hermes's webhook routes check, so a route in `config.yaml` is all it takes. If the gateway can't be reached over HTTPS, `npx repliqo connect` runs one Hermes turn per wake instead. Both are the user's to set up, not yours: point them to <https://docs.repliqo.app/mcp/hermes.md>.
+Hermes doesn't hear about new work until someone asks you. Repliqo can start you when a conversation is assigned to you, you're mentioned in a note, or a reply comes in: it signs each wake with the headers Hermes's webhook routes check, so a route in `config.yaml` is all it takes. If the gateway can't be reached over HTTPS, `npx repliqo@0.4.0 connect` runs one Hermes turn per wake instead. Both are the user's to set up, not yours: point them to <https://docs.repliqo.app/mcp/hermes.md>.
 
-These runs read email with nobody watching, so the setup limits them to Repliqo's tools (`toolsets: ["repliqo"]`) and suggests the user keeps your emails waiting for approval.
+These runs read email with nobody watching, so the setup limits them to Repliqo's tools (`toolsets: ["repliqo"]`), and Hermes refuses every Repliqo tool the user hasn't allowed beforehand. The plugin's README has a list for `command_allowlist` that covers reading, notes and drafts but not sending. The user adds it, not you.
 
 ## Docs
 
